@@ -331,6 +331,8 @@
     .loading-box { text-align: center; padding: 28px 16px; color: var(--muted); font-size: 14px; }
     .leaflet-control-attribution { font-size: 9px !important; background: rgba(255, 255, 255, 0.85) !important; color: #1e293b !important; }
   </style>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 </head>
 <body>
   <div class="status-bar-scrim" aria-hidden="true"></div>
@@ -550,7 +552,7 @@
     </main>
   </div>
 
-  <link rel="manifest" href="./manifest.webmanifest" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

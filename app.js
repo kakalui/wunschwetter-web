@@ -1,5 +1,3 @@
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
 
 const CARTO_API_KEY = String((typeof window !== "undefined" && window.WUNSCHWETTER_CARTO_KEY) || localStorage.getItem("wunschwetter_carto_key") || "")
   .trim()
@@ -1081,8 +1079,7 @@ function renderAll() {
       <td>${fmtRound(c.wind_speed_10m, " km/h")}</td>
       <td>${fmtRound(c.relative_humidity_2m, " %")}</td>
     </tr>`;
-  }).join("");;
-    });
+  }).join("");
     const payload = {
       currentTemp: Number.isFinite(tAvg) ? tAvg : null,
       currentCode: Number.isFinite(cMode) ? cMode : null,
