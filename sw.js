@@ -1,4 +1,4 @@
-const CACHE_NAME = "wunschwetter-pwa-v2";
+const CACHE_NAME = "wunschwetter-pwa-v3";
 const ASSETS = ["./", "./index.html", "./app.js", "./manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
