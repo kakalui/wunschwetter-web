@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" id="metaThemeColor" content="#0f172a" />
+  <title>Wunschwetter – Multi-Modell-Wetter &amp; Radar</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='70' r='30' fill='%23FFC107' stroke='%23F59E0B' stroke-width='4'/%3E%3Cpath d='M32 58c-9 0-16-6.5-16-14.5 0-7.2 5.7-13.2 13.2-14.3C32 19 41.3 12 52.5 12c10.3 0 19 6 22.8 14.5 1.7-.4 3.4-.6 5.2-.6 10.2 0 18.5 7.4 18.5 16.5 0 8.8-7.7 15.6-17.5 15.6H32z' fill='%23FFFFFF' stroke='%233B82A6' stroke-width='4' stroke-linejoin='round'/%3E%3Crect x='34' y='31' width='22' height='14' rx='5' fill='%231E293B'/%3E%3Crect x='64' y='31' width='22' height='14' rx='5' fill='%231E293B'/%3E%3Cpath d='M56 35h8' stroke='%231E293B' stroke-width='4'/%3E%3Cpath d='M51 50q9 8 18 0' fill='%231E293B'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --blue-dark: #00458f;
+      --blue: #005eb8;
+      --blue-light: #e6f0fa;
+      --text: #16202a;
+      --muted: #5a6978;
+      --border: #dde5ee;
+      --radius: 16px;
+      --shadow: 0 2px 10px rgba(0, 35, 80, 0.06);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --blue-dark: #93c5fd;
+      --blue: #3b82f6;
+      --blue-light: #1e3a5f;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding-bottom: calc(36px + env(safe-area-inset-bottom));
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .app-shell { max-width: 560px; margin: 0 auto; min-height: 100vh; }
+
+    .header {
+      background: linear-gradient(180deg, #004b9b 0%, #0066cc 100%);
+      color: #fff;
+      padding: calc(16px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 16px 14px;
+      border-bottom-left-radius: 22px;
+      border-bottom-right-radius: 22px;
+      box-shadow: 0 4px 16px rgba(0, 62, 130, 0.22);
+      position: relative;
+      z-index: 1000;
+    }
+
+    [data-theme="dark"] .header {
+      background: linear-gradient(180deg, #0f172a 0%, #1e3a8a 100%);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .logo-wrap { width: 50px; height: 50px; flex-shrink: 0; }
+    .brand-text h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.1; }
+    .brand-text p { margin: 2px 0 0; font-size: 12px; opacity: 0.88; }
+
+    .search-row { display: flex; gap: 8px; align-items: center; position: relative; }
+    .search-input-wrap { position: relative; flex: 1; }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; opacity: 0.85; pointer-events: none; }
+
+    #searchInput {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border-radius: 999px;
+      padding: 10px 14px 10px 38px;
+      font-size: 15px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    #searchInput::placeholder { color: rgba(255, 255, 255, 0.8); font-weight: 500; }
+    #searchInput:focus { background: rgba(255, 255, 255, 0.24); border-color: rgba(255, 255, 255, 0.65); }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:active { transform: scale(0.94); }
+    .spin { animation: spin 0.9s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .search-results {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      display: none;
+      z-index: 1200;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .search-results.open { display: block; }
+    .search-result-item { padding: 11px 14px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+    .search-result-item:last-child { border-bottom: none; }
+    .search-result-item:hover { background: var(--blue-light); }
+    .search-result-sub { color: var(--muted); font-size: 12px; }
+
+    .status-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; opacity: 0.95; gap: 8px; }
+    .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #fbbf24; margin-right: 6px; vertical-align: middle; }
+    .live-dot.ok { background: #4ade80; }
+    .live-dot.err { background: #f87171; }
+
+    .main { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .banner { border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.35; display: none; }
+    .banner.show { display: block; }
+    .banner.warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .banner.error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .banner.info { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+    [data-theme="dark"] .banner.warn { background: #451a03; color: #fde68a; border-color: #b45309; }
+    [data-theme="dark"] .banner.error { background: #450a0a; color: #fecaca; border-color: #b91c1c; }
+    [data-theme="dark"] .banner.info { background: #082f49; color: #bae6fd; border-color: #0284c7; }
+
+    .card { background: var(--card); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); border: 1px solid rgba(0, 45, 95, 0.05); }
+    [data-theme="dark"] .card { border-color: var(--border); }
+
+    .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .hero-left { display: flex; align-items: center; gap: 12px; }
+    .hero-icon { width: 68px; height: 68px; flex-shrink: 0; }
+    .hero-temp { font-size: 54px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
+    .hero-cond { font-size: 15px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+    .hero-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+
+    .pill { background: var(--blue-light); color: var(--blue-dark); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .pill.range { background: #f1f5f9; color: #334155; font-weight: 600; }
+    [data-theme="dark"] .pill.range { background: #334155; color: #e2e8f0; }
+
+    .hero-stats { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+    .stat-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
+    .stat-val { font-size: 14.5px; font-weight: 700; margin-top: 2px; }
+
+    @media (max-width: 390px) {
+      .hero-stats { grid-template-columns: repeat(2, 1fr); row-gap: 12px; }
+      .hero-temp { font-size: 46px; }
+    }
+
+    .agreement-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .agreement-badge { padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+    .agreement-badge.high { background: #dcfce7; color: #166534; }
+    .agreement-badge.mid { background: #fef3c7; color: #92400e; }
+    .agreement-badge.low { background: #fee2e2; color: #991b1b; }
+    .agreement-badge.neutral { background: #e2e8f0; color: #334155; }
+    [data-theme="dark"] .agreement-badge.high { background: #052e16; color: #86efac; }
+    [data-theme="dark"] .agreement-badge.mid { background: #451a03; color: #fde68a; }
+    [data-theme="dark"] .agreement-badge.low { background: #450a0a; color: #fca5a5; }
+    [data-theme="dark"] .agreement-badge.neutral { background: #334155; color: #e2e8f0; }
+
+    .deviation-text { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .model-chip { border: 1.5px solid var(--border); background: #f8fafc; border-radius: 12px; padding: 9px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; cursor: pointer; width: 100%; text-align: left; }
+    [data-theme="dark"] .model-chip { background: #0f172a; }
+    .model-chip.active { border-color: var(--blue); background: var(--card); box-shadow: 0 2px 6px rgba(0, 94, 184, 0.12); }
+    .model-chip:not(.active) { opacity: 0.55; }
+    .model-chip:disabled { cursor: not-allowed; opacity: 0.4; }
+    .model-name-wrap { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text); min-width: 0; }
+    .model-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .model-temp { font-size: 14px; font-weight: 800; color: var(--text); white-space: nowrap; }
+
+    .radar-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #edf2f7; padding: 4px; border-radius: 12px; margin-bottom: 10px; }
+    [data-theme="dark"] .radar-tabs { background: #0f172a; }
+    .radar-tab { border: none; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; padding: 8px 10px; border-radius: 9px; cursor: pointer; }
+    .radar-tab.active { background: var(--card); color: var(--blue-dark); box-shadow: 0 1px 4px rgba(0, 35, 80, 0.12); }
+
+    .radar-map-wrap { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: #dbeafe; }
+    [data-theme="dark"] .radar-map-wrap { background: #0f172a; }
+    #radarMap { width: 100%; height: 310px; z-index: 1; }
+
+    .radar-status-pill {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 500;
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+      pointer-events: none;
+      max-width: 78%;
+      text-align: right;
+    }
+
+    .radar-controls { margin-top: 10px; display: flex; align-items: center; gap: 10px; }
+    .radar-play-btn { width: 36px; height: 36px; border-radius: 999px; border: none; background: var(--blue); color: #fff; font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .radar-slider { flex: 1; accent-color: var(--blue); cursor: pointer; }
+    .radar-time-label { font-size: 12px; font-weight: 700; color: var(--text); min-width: 68px; text-align: right; white-space: nowrap; }
+
+    .radar-legend { margin-top: 10px; font-size: 11px; color: var(--muted); }
+    .legend-bar { height: 8px; border-radius: 999px; margin-bottom: 4px; }
+    .legend-bar.temp { background: linear-gradient(90deg, #1d4ed8 0%, #38bdf8 22%, #22c55e 48%, #facc15 68%, #f97316 84%, #dc2626 100%); }
+    .legend-labels { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 600; }
+    .radar-note { margin-top: 6px; font-size: 11px; color: var(--muted); }
+    .radar-note a { color: var(--blue); text-decoration: none; }
+
+    .temp-pin-badge {
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1.5px solid rgba(15, 23, 42, 0.35);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .sec-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+    .sec-title { font-size: 12px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; color: var(--blue-dark); margin: 0; }
+    .sec-sub { font-size: 11.5px; color: var(--muted); }
+
+    .hourly-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+    .hourly-item { flex: 0 0 72px; border: 1px solid var(--border); background: #f9fbfd; border-radius: 12px; padding: 8px 4px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    [data-theme="dark"] .hourly-item { background: #0f172a; }
+    .hourly-item.now { background: var(--blue-light); }
+    .hourly-item.new-day { margin-left: 6px; }
+    .h-day { font-size: 9.5px; font-weight: 700; color: var(--blue-dark); text-transform: uppercase; min-height: 12px; }
+    .h-time { font-size: 12px; font-weight: 700; }
+    .h-icon { width: 28px; height: 28px; }
+    .h-temp { font-size: 15px; font-weight: 800; }
+    .h-range { font-size: 10px; color: var(--muted); }
+    .h-rain { font-size: 10px; color: #0284c7; font-weight: 600; }
+    [data-theme="dark"] .h-rain { color: #38bdf8; }
+
+    .chart-wrap { width: 100%; overflow: hidden; }
+    #tempChart { width: 100%; height: 180px; display: block; }
+    [data-theme="dark"] #tempChart line.grid-line { stroke: #334155; }
+    [data-theme="dark"] #tempChart text { fill: #94a3b8; }
+
+    .chart-legend { display: flex; justify-content: center; gap: 14px; margin-top: 6px; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+
+    .daily-list { display: flex; flex-direction: column; }
+    .daily-row { border-bottom: 1px solid var(--border); }
+    .daily-row:last-child { border-bottom: none; }
+    .daily-main { width: 100%; background: none; border: none; padding: 10px 2px; display: grid; grid-template-columns: 84px 32px 1fr 74px 18px; align-items: center; gap: 8px; cursor: pointer; color: var(--text); font: inherit; text-align: left; }
+    @media (max-width: 390px) { .daily-main { grid-template-columns: 78px 28px 1fr 62px 14px; gap: 5px; } }
+    .d-day { font-weight: 700; font-size: 14px; display: block; }
+    .d-date { font-size: 10.5px; color: var(--muted); display: block; font-weight: 500; }
+    .d-bar-wrap { display: flex; align-items: center; gap: 6px; }
+    .d-bar-bg { flex: 1; height: 7px; background: #e2e8f0; border-radius: 999px; position: relative; overflow: hidden; }
+    [data-theme="dark"] .d-bar-bg { background: #334155; }
+    .d-bar-fill { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #f59e0b); }
+    .d-temps { text-align: right; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .d-min { color: var(--muted); font-weight: 600; margin-right: 4px; }
+    .d-chevron { font-size: 12px; color: var(--muted); transition: transform 0.2s; text-align: center; }
+    .daily-row.open .d-chevron { transform: rotate(180deg); }
+
+    .daily-details { display: none; padding: 0 4px 10px; font-size: 12px; color: var(--muted); }
+    .daily-row.open .daily-details { display: block; }
+
+    .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; background: #f8fafc; border-radius: 10px; padding: 8px 10px; }
+    [data-theme="dark"] .detail-grid { background: #0f172a; }
+
+    .daypart-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 8px; }
+    .daypart-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 7px 6px; text-align: center; }
+    [data-theme="dark"] .daypart-box { background: #0f172a; }
+    .daypart-box.wet { background: #e0f2fe; border-color: #7dd3fc; }
+    .daypart-box.risk { background: #fef3c7; border-color: #fcd34d; }
+    .daypart-box.dry { background: #f0fdf4; border-color: #bbf7d0; }
+    [data-theme="dark"] .daypart-box.wet { background: #0c4a6e; border-color: #0284c7; }
+    [data-theme="dark"] .daypart-box.risk { background: #451a03; border-color: #b45309; }
+    [data-theme="dark"] .daypart-box.dry { background: #052e16; border-color: #16a34a; }
+
+    .dp-title { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+    .dp-icon { width: 24px; height: 24px; margin: 0 auto 2px; }
+    .dp-temp { font-size: 12px; font-weight: 800; color: var(--text); }
+    .dp-status { font-size: 10.5px; font-weight: 700; margin-top: 2px; }
+    .daypart-box.wet .dp-status { color: #0369a1; }
+    .daypart-box.risk .dp-status { color: #92400e; }
+    .daypart-box.dry .dp-status { color: #15803d; }
+    [data-theme="dark"] .daypart-box.wet .dp-status { color: #7dd3fc; }
+    [data-theme="dark"] .daypart-box.risk .dp-status { color: #fde68a; }
+    [data-theme="dark"] .daypart-box.dry .dp-status { color: #86efac; }
+    .dp-meta { font-size: 9.5px; color: var(--muted); margin-top: 1px; }
+
+    .comp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .comp-table th, .comp-table td { padding: 8px 4px; border-bottom: 1px solid var(--border); text-align: right; }
+    .comp-table th:first-child, .comp-table td:first-child { text-align: left; }
+    .comp-table tr:last-child td { border-bottom: none; }
+    .comp-table th { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .comp-table td:not(:first-child), .comp-table th { white-space: nowrap; }
+
+    .status-bar-scrim {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+      background: #004b9b;
+      z-index: 2000;
+      pointer-events: none;
+    }
+
+    [data-theme="dark"] .status-bar-scrim {
+      background: #0f172a;
+    }
+
+    .footer { text-align: center; font-size: 11px; color: var(--muted); padding: 12px 16px 4px; }
+    .loading-box { text-align: center; padding: 28px 16px; color: var(--muted); font-size: 14px; }
+    .leaflet-control-attribution { font-size: 9px !important; background: rgba(255, 255, 255, 0.85) !important; color: #1e293b !important; }
+  </style>
+</head>
+<body>
+  <div class="status-bar-scrim" aria-hidden="true"></div>
+  <div class="app-shell">
+    <header class="header">
+      <div class="brand-row">
+        <div class="logo-wrap" aria-hidden="true">
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <g stroke="#FFC107" stroke-width="5.5" stroke-linecap="round">
+              <line x1="60" y1="98" x2="60" y2="112" />
+              <line x1="31" y1="88" x2="21" y2="98" />
+              <line x1="89" y1="88" x2="99" y2="98" />
+              <line x1="20" y1="68" x2="8" y2="68" />
+              <line x1="100" y1="68" x2="112" y2="68" />
+              <line x1="44" y1="96" x2="40" y2="107" />
+              <line x1="76" y1="96" x2="80" y2="107" />
+            </g>
+            <circle cx="60" cy="70" r="29" fill="#FFD54F" stroke="#F59E0B" stroke-width="4" />
+            <path d="M40 62a22 22 0 0 1 18-13" fill="none" stroke="#FFF8DC" stroke-width="4" stroke-linecap="round" opacity="0.8" />
+            <path d="M29 58c-9.5 0-17-6.8-17-15.2 0-7.6 6-13.9 13.8-15C28.8 17.5 38.6 10 50.3 10c10.7 0 19.8 6.2 23.7 15.2 1.8-.4 3.6-.7 5.5-.7 10.6 0 19.5 7.7 19.5 17.2 0 9.1-8.1 16.3-18.3 16.3H29z" fill="#FFFFFF" stroke="#3E86B0" stroke-width="4" stroke-linejoin="round" />
+            <ellipse cx="38" cy="46" rx="4.5" ry="2.6" fill="#FDA4AF" opacity="0.85" />
+            <ellipse cx="78" cy="46" rx="4.5" ry="2.6" fill="#FDA4AF" opacity="0.85" />
+            <rect x="31" y="29" width="24" height="15" rx="5" fill="#1E293B" />
+            <rect x="61" y="29" width="24" height="15" rx="5" fill="#1E293B" />
+            <path d="M55 33h6" stroke="#1E293B" stroke-width="4" stroke-linecap="round" />
+            <path d="M35 32l5 9M65 32l5 9" stroke="#60A5FA" stroke-width="2.5" stroke-linecap="round" opacity="0.7" />
+            <path d="M49 48q9 9 18 0z" fill="#1E293B" />
+            <path d="M53 51q5 4 10 0z" fill="#FB7185" />
+            <g fill="#FFFFFF" stroke="#3E86B0" stroke-width="3.2">
+              <circle cx="36" cy="56" r="6" />
+              <circle cx="43" cy="57" r="5.5" />
+              <circle cx="77" cy="57" r="5.5" />
+              <circle cx="84" cy="56" r="6" />
+            </g>
+            <path d="M97 16l2.5 5 5 2.5-5 2.5-2.5 5-2.5-5-5-2.5 5-2.5z" fill="#FDE047" />
+            <circle cx="17" cy="24" r="3" fill="#7DD3FC" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Wunschwetter</h1>
+          <p>Multi-Modell Durchschnitt &amp; Radar</p>
+        </div>
+      </div>
+
+      <div class="search-row">
+        <div class="search-input-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input id="searchInput" type="text" placeholder="Ort suchen (z. B. Berlin, Köln…)" autocomplete="off" />
+          <div id="searchResults" class="search-results"></div>
+        </div>
+        <button id="themeBtn" class="icon-btn" title="Light Mode aktivieren" aria-label="Theme umschalten"></button>
+        <button id="gpsBtn" class="icon-btn" title="GPS-Standort abrufen" aria-label="GPS-Standort abrufen">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="7" />
+            <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+            <line x1="12" y1="2" x2="12" y2="5" />
+            <line x1="12" y1="19" x2="12" y2="22" />
+            <line x1="2" y1="12" x2="5" y2="12" />
+            <line x1="19" y1="12" x2="22" y2="12" />
+          </svg>
+        </button>
+        <button id="refreshBtn" class="icon-btn" title="Aktualisieren" aria-label="Aktualisieren">
+          <svg id="refreshIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="status-row">
+        <span><span id="liveDot" class="live-dot"></span><span id="statusText">Starte…</span></span>
+        <span id="updatedText">Aktualisiert: –</span>
+      </div>
+    </header>
+
+    <main class="main">
+      <div id="noticeBanner" class="banner warn"></div>
+      <div id="errorBanner" class="banner error"></div>
+      <div id="loadingBox" class="card loading-box">Lade Wetterdaten aus 4 Modellen…</div>
+
+      <div id="content" style="display:none; flex-direction:column; gap:12px;">
+        <section class="card">
+          <div class="hero-top">
+            <div class="hero-left">
+              <div id="heroIcon" class="hero-icon"></div>
+              <div>
+                <div id="heroTemp" class="hero-temp">–°</div>
+                <div id="heroCond" class="hero-cond">–</div>
+              </div>
+            </div>
+            <div class="hero-right">
+              <span id="activeCountPill" class="pill">–</span>
+              <span id="spreadPill" class="pill range">Spanne: –</span>
+            </div>
+          </div>
+          <div class="hero-stats">
+            <div>
+              <div class="stat-label">Regen (letzte Std.)</div>
+              <div id="statPrecip" class="stat-val">– mm</div>
+            </div>
+            <div>
+              <div class="stat-label">Wind</div>
+              <div id="statWind" class="stat-val">– km/h</div>
+            </div>
+            <div>
+              <div class="stat-label">Gefühlt</div>
+              <div id="statFeels" class="stat-val">– °C</div>
+            </div>
+            <div>
+              <div class="stat-label">Luftfeuchte</div>
+              <div id="statHum" class="stat-val">– %</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="agreement-row">
+            <span id="agreementBadge" class="agreement-badge neutral">Übereinstimmung: –</span>
+            <span id="deviationText" class="deviation-text">–</span>
+          </div>
+          <div id="modelGrid" class="model-grid"></div>
+        </section>
+
+        <section class="card">
+          <div class="sec-head">
+            <h2 class="sec-title">48-Stunden-Vorschau</h2>
+            <span class="sec-sub">Ø-Temp., Regenmenge &amp; Best-Match-Wahrscheinlichkeit</span>
+          </div>
+          <div id="hourlyScroll" class="hourly-scroll"></div>
+        </section>
+
+        <section class="card">
+          <div class="sec-head">
+            <h2 class="sec-title">Temperaturverlauf (24h)</h2>
+            <span class="sec-sub">Ø-Kurve &amp; Modell-Spanne</span>
+          </div>
+          <div class="chart-wrap">
+            <svg id="tempChart"></svg>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span style="width:14px;height:3px;background:#3b82f6;border-radius:2px;display:inline-block;"></span>Durchschnitt (Ø)</span>
+            <span class="legend-item"><span style="width:14px;height:10px;background:rgba(59,130,246,0.22);border-radius:2px;display:inline-block;"></span>Modell-Spanne (Min–Max)</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="sec-head">
+            <h2 class="sec-title">14-Tage-Vorschau</h2>
+            <span class="sec-sub">Tagesdetails &amp; Modellanzahl pro Tag</span>
+          </div>
+          <div id="dailyList" class="daily-list"></div>
+        </section>
+
+        <section class="card">
+          <div class="sec-head">
+            <h2 class="sec-title">Aktueller Modell-Vergleich</h2>
+            <span class="sec-sub">Rohwerte je Modell</span>
+          </div>
+          <table class="comp-table">
+            <thead>
+              <tr>
+                <th>Modell</th>
+                <th>Temp</th>
+                <th>Regen/1h</th>
+                <th>Wind</th>
+                <th>Feuchte</th>
+              </tr>
+            </thead>
+            <tbody id="compBody"></tbody>
+          </table>
+        </section>
+
+        <section class="card" id="radarSection">
+          <div class="sec-head">
+            <h2 class="sec-title">Regen- &amp; Temperaturradar</h2>
+            <span class="sec-sub" id="radarSub">Regenradar (2h)</span>
+          </div>
+
+          <div class="radar-tabs">
+            <button type="button" id="tabRain" class="radar-tab active">Regenradar</button>
+            <button type="button" id="tabTemp" class="radar-tab">Temperatur</button>
+          </div>
+
+          <div class="radar-map-wrap">
+            <div id="radarMap"></div>
+            <div id="radarStatusPill" class="radar-status-pill">Lade Karte…</div>
+          </div>
+
+          <div id="rainControls" class="radar-controls">
+            <button type="button" id="radarPlayBtn" class="radar-play-btn" title="Animation starten/pausieren" aria-label="Animation starten oder pausieren">▶</button>
+            <input type="range" id="radarSlider" class="radar-slider" min="0" max="0" value="0" />
+            <span id="radarTimeLabel" class="radar-time-label">–:–</span>
+          </div>
+
+          <div id="rainLegend" class="radar-legend" style="display:none;"></div>
+
+          <div id="tempLegend" class="radar-legend" style="display:none;">
+            <div class="legend-bar temp"></div>
+            <div class="legend-labels">
+              <span>-10°</span>
+              <span>0°</span>
+              <span>10°</span>
+              <span>20°</span>
+              <span>30°+</span>
+            </div>
+            <div class="radar-note">5×5-Modellraster (~110 km Maschenweite, bilinear geglättet, 20-Min-Cache) via Open-Meteo.</div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="footer">
+        <strong>Wunschwetter</strong> • Open-Meteo (DWD ICON-EU, ECMWF IFS 0.25°, NOAA GFS, UKMO), CARTO / OSM, <a href="https://www.rainviewer.com/" target="_blank" rel="noopener" style="color:var(--blue);">RainViewer</a>. Modellübereinstimmung ist kein Maß für Vorhersagesicherheit.
+      </footer>
+    </main>
+  </div>
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
