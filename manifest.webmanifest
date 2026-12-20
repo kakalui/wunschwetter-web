@@ -1,17 +1,23 @@
 {
   "name": "Wunschwetter",
   "short_name": "Wunschwetter",
+  "description": "Multi-Modell-Wetter & Radar",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
+  "lang": "de",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='28' fill='%230f172a'/%3E%3Ccircle cx='60' cy='70' r='29' fill='%23FFD54F'/%3E%3Cpath d='M29 58c-9.5 0-17-6.8-17-15.2 0-7.6 6-13.9 13.8-15C28.8 17.5 38.6 10 50.3 10c10.7 0 19.8 6.2 23.7 15.2H80c10.6 0 19.5 7.7 19.5 17.2 0 9.1-8.1 16.3-18.3 16.3H29z' fill='%23FFFFFF'/%3E%3C/svg%3E",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
     }
   ]
 }
